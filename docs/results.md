@@ -5,6 +5,55 @@ sections. Newest first. Runs up to 14 Nov were tracked on app.clear.ml (project 
 while the KCL ClearML server was down; from 14 Nov runs are tracked on the team's Weights & Biases
 project (`src/config.py`), and the W&B run IDs are given with each result.
 
+## 26 Nov 2026: test evaluation of the final model, ResNet18 (Maryam, MacBook, Apple GPU)
+
+```bash
+python -m src.evaluate --checkpoint outputs/resnet18_final.pt --run-name maryam-evaluate-resnet18
+```
+
+W&B run: `56gczecc` (project Aritifical-unintelligence-leafproject). ResNet18 is the team's one final,
+deployed model (`resnet18_final.pt`, SHA256 starting `574c37ad9c05`), evaluated on all 8,318 test
+images. Accuracy, top-5 and macro F1 are identical to the earlier evaluation of 22 Nov
+(W&B `xye123d4`).
+
+Training settings (from Amrit, 26 Nov): ResNet18 pretrained on ImageNet, fully fine-tuned, 128x128
+input, `--augment noise`, at most 15 epochs with patience 4 (best epoch 12, validation accuracy
+99.25%), AdamW lr 3e-4 with cosine schedule, batch size 64, no balanced sampler. Training run:
+original run not logged; rerun with identical settings: pending.
+
+| Model | Status | Test acc | Top-5 | Macro F1 | Source |
+| --- | --- | --- | --- | --- | --- |
+| **ResNet18** | **final, deployed** | **99.13%** | **100%** | **0.989** | this run, W&B `56gczecc` |
+| 99% CNN (27 Oct) | previously deployed | 99.00% | 99.99% | 0.986 | 27 Oct entry, W&B `1hp9lxh9` |
+| Depth-5 CNN | candidate, not chosen | 98.61% | 99.98% | 0.980 | 22 Nov evaluation, W&B `o9w9liaj` |
+
+Accuracy is given to two decimals here because the gaps are small; the 99% CNN's 99.00% is from the
+leak check (9 Nov).
+
+Weakest classes of ResNet18 (all classes have F1 ≥ 0.90):
+
+| Class | Precision | Recall | F1 | Test images |
+| --- | --- | --- | --- | --- |
+| Corn: Cercospora leaf spot / Gray leaf spot | 0.897 | 0.909 | 0.903 | 77 |
+| Tomato: Target spot | 0.980 | 0.915 | 0.946 | 211 |
+| Corn: Northern leaf blight | 0.952 | 0.946 | 0.949 | 147 |
+| Tomato: Early blight | 0.953 | 0.947 | 0.950 | 150 |
+| Tomato: Spider mites / Two-spotted spider mite | 0.913 | 1.000 | 0.955 | 252 |
+
+- **ResNet18 is the best of the three on lab photos, but only just**: 72 mistakes against 83 for the
+  99% CNN out of 8,318, and every test image has its true class in the top 5. Each model was trained
+  once, so a gap this small is not conclusive; the clearer case for ResNet18 is on field photos
+  (18 Nov: 16.9% vs 14.4%, top-5 51.7% vs 40.7%, macro F1 0.181 vs 0.128).
+- **The weak spots are the same as the 99% CNN's, slightly improved**: Corn Cercospora 0.893 to 0.903,
+  Tomato Early blight 0.930 to 0.950 and Corn Northern leaf blight 0.939 to 0.949 (27 Oct entry).
+- **Tomato Target spot and Spider mites account for many of the mistakes.** Target spot alone accounts
+  for 18 of the 72 mistakes (25%; 18 of its 211 images), the most of any class, and 24 images of
+  other classes were read as Spider mites (precision 0.913, recall 1.000). Which classes are confused
+  with which is counted in the Grad-CAM step: `src.evaluate` saves the confusion matrix only as a
+  picture (`outputs/confusion_matrix.png`, W&B `test/confusion_matrix`).
+- **The gains cannot be put down to one cause**: ResNet18 differs from the 99% CNN in architecture,
+  ImageNet pretraining, augmentation (noise vs basic) and epochs.
+
 ## 18 Nov 2026: field test of the two final candidates (Sara, MacBook, Apple GPU)
 
 ```bash

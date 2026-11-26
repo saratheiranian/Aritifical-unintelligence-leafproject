@@ -23,7 +23,7 @@ Partners review each other's pull requests: 1 and 2, 3 and 4, 5 and 6.
 
 - Repository: https://github.com/saratheiranian/Aritifical-unintelligence-leafproject
 - Deployed app (Render): https://plant-disease-classifier-7w10.onrender.com
-- Final model (ClearML task ID): `1bee769f0c32413e8b0ad57fdcc7d626` (output model `best_model.pt`, 99.0% test accuracy). Results log: [docs/results.md](docs/results.md)
+- Final model: ResNet18 (`resnet18_final.pt`), 99.13% test accuracy, 100% top-5, macro F1 0.989 (W&B run `56gczecc`). Previously deployed: the 99% CNN (ClearML task `1bee769f0c32413e8b0ad57fdcc7d626`, 99.0% test accuracy). Results log: [docs/results.md](docs/results.md)
 
 ## Status and results
 
@@ -31,16 +31,16 @@ Partners review each other's pull requests: 1 and 2, 3 and 4, 5 and 6.
 | --- | --- |
 | Data split, EDA and quality checks | Done: 38,812 train / 8,317 val / 8,318 test, stratified, seed 42; ClearML Dataset `7d1a35d50f2d4fab994f3761743d0c57`; see [docs/data_card.md](docs/data_card.md) |
 | Balanced sampler | Done: no accuracy gain on the 25% subset (88.9% vs 89.4% baseline) |
-| CNN from scratch, full data | Done: **99.0% test accuracy**, 99.99% top-5, macro F1 0.986 (20 epochs, 64 min on a MacBook GPU) |
+| CNN from scratch, full data | Done (previously deployed): 99.0% test accuracy, 99.99% top-5, macro F1 0.986 (20 epochs, 64 min on a MacBook GPU) |
 | Robustness tests | Done: on 7 distortions the 99% model keeps 73.2% on average; noise is the main weakness; strong augmentation keeps the largest share of its clean accuracy (77%, against 74% for the 99% model and 59% without augmentation) (see [docs/results.md](docs/results.md)) |
 | Grad-CAM | Done: on all 8,318 test images, 71% of the 83 mistakes are between diseases of the same plant; the 99% model puts 64% of its heatmap on the leaf, more than the same model with random weights (51% on average); it only partly passes the sanity check, so the heatmaps are a rough guide (see [docs/results.md](docs/results.md)) |
 | Gradio app (local) | Done |
 | Hyperparameter sweep | To do (waiting for the ClearML GPU queue) |
-| ResNet18 baseline | To do |
+| ResNet18 (final, deployed model) | Done: **99.13% test accuracy**, 100% top-5, macro F1 0.989 (W&B run `56gczecc`; see [docs/results.md](docs/results.md)) |
 | Deployment | Done: Render (permanent link) and a Colab notebook for demo day |
 | Report, demo video, AI use statement | To do (deadline 3 Dec 2026, 4pm) |
 
-Weakest classes: Corn Cercospora leaf spot (F1 0.89) and Tomato Early blight (F1 0.93).
+Weakest classes of the final model (ResNet18): Corn Cercospora leaf spot (F1 0.903) and Tomato Target spot (F1 0.946).
 Known limitation: photos of plants outside the 39 classes still get a confident answer
 (a maple leaf came out as "Background without leaves" at 97%). Full details, run IDs and
 per-epoch numbers are in [docs/results.md](docs/results.md).
