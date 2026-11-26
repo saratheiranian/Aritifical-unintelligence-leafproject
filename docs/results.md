@@ -5,6 +5,106 @@ sections. Newest first. Runs up to 14 Nov were tracked on app.clear.ml (project 
 while the KCL ClearML server was down; from 14 Nov runs are tracked on the team's Weights & Biases
 project (`src/config.py`), and the W&B run IDs are given with each result.
 
+## 26 Nov 2026: robustness test of the final model, ResNet18 (Maryam, MacBook, Apple GPU)
+
+```bash
+python -m src.robustness --checkpoint outputs/resnet18_final.pt outputs/final_model.pt outputs/depth5_final.pt \
+    --output-dir outputs/robustness_final --run-name maryam-robustness-final
+```
+
+Run on 22 Nov: W&B run `o6wbl5zb` (project Aritifical-unintelligence-leafproject), code at commit
+`94534843`, tables and figures (not committed) in `outputs/robustness_final/`. Same test as 10 Nov:
+all 8,318 test images, 7 distortions at 3 strengths, seeded noise, identical images for every model.
+The 99% CNN repeats its 10 Nov accuracy at all 21 distorted levels (to one decimal), so the two
+entries compare directly. The depth-5 CNN (not chosen) was also in the run and is used once below.
+
+Models (details in the 26 Nov and 27 Oct entries), both 128x128 input, AdamW with cosine schedule,
+batch size 64:
+
+- `resnet18_final`, the final, deployed model: ResNet18 pretrained on ImageNet, fully fine-tuned,
+  `--augment noise`, lr 3e-4, best epoch 12 of at most 15 (validation accuracy 99.25%).
+- `final_model`, the 99% CNN deployed before: 4-block CNN trained from scratch, `basic` augmentation,
+  lr 1e-3, 20 epochs (ClearML task `1bee769f0c32413e8b0ad57fdcc7d626`).
+
+`noise` augmentation is `strong` (random crops, flips, rotation up to 30°, colour jitter ±40%, blur)
+plus Gaussian noise (16 Nov); `basic` is a flip, rotation up to 15° and colour jitter ±20%. No level
+includes JPEG compression. The two models differ in augmentation, architecture, pretraining and
+training settings at once, and each was trained once, so this entry compares the two models and
+cannot say which difference caused a gap.
+
+| Model | Clean | Mean over the 21 distorted levels | Drop (points) | Share of clean accuracy kept | Worst level |
+| --- | --- | --- | --- | --- | --- |
+| ResNet18 (final, deployed) | 99.1% | **92.7%** | 6.4 | **94%** | jpeg 5 (38.6%) |
+| 99% CNN (previously deployed) | 99.0% | 73.2% | 25.8 | 74% | noise 50 (6.0%) |
+
+Accuracy at every level (random guessing is 2.6%; strengths as defined on 10 Nov). Values are from
+`robustness_table.md` without the depth-5 column; as on 10 Nov, bold marks a lead of at least 5 points.
+
+| Distortion | Strength | ResNet18 (`resnet18_final`) | 99% CNN (`final_model`) |
+| --- | --- | --- | --- |
+| clean | - | 99.1% | 99.0% |
+| blur | 1 | 99.1% | 95.9% |
+| blur | 2 | **99.1%** | 72.6% |
+| blur | 4 | **98.1%** | 41.0% |
+| noise | 10 | 99.1% | 97.8% |
+| noise | 25 | **99.0%** | 42.7% |
+| noise | 50 | **97.8%** | 6.0% |
+| dark | 0.7 | 99.0% | 98.5% |
+| dark | 0.5 | **98.9%** | 84.2% |
+| dark | 0.3 | **98.1%** | 32.7% |
+| bright | 1.3 | 99.1% | 98.7% |
+| bright | 1.6 | 98.7% | 95.9% |
+| bright | 2 | **96.0%** | 79.3% |
+| rotation | 30 | 98.7% | 98.2% |
+| rotation | 60 | 97.7% | 96.1% |
+| rotation | 90 | 96.1% | 96.5% |
+| jpeg | 30 | 99.0% | 98.7% |
+| jpeg | 15 | **97.8%** | 91.3% |
+| jpeg | 5 | **38.6%** | 24.5% |
+| zoom | 0.8 | 99.3% | 95.9% |
+| zoom | 0.6 | **90.4%** | 64.7% |
+| zoom | 0.4 | **47.4%** | 26.3% |
+
+**Uncertainty.** With 8,318 images, every accuracy in the table above has a 95% interval of at most
+±1.1 points (Wilson interval; Newcombe interval for the differences). For each bold level, the 95%
+interval of the difference between the two models lies at least 5.9 points above zero. The interval
+includes zero only on clean images (-0.2 to +0.4 points), at rotation 90 (-0.9 to +0.2) and at JPEG 30
+(just below zero to +0.6), so no difference can be shown there. The differences are treated as
+independent, which probably overstates the uncertainty, since both models see the same images. These
+intervals only cover the choice of test images; each model was trained once, and the variation between
+training runs is not measured, which is why only leads of 5 points or more are bolded.
+
+**Leaf photos read as "no leaf"** (Background_without_leaves, from `robustness_no_leaf_table.md`).
+Clean photos and every level not listed are at 1.0% or less for both models.
+
+| Distortion | Strength | ResNet18 (`resnet18_final`) | 99% CNN (`final_model`) |
+| --- | --- | --- | --- |
+| blur | 2 | 0.0% | 1.1% |
+| blur | 4 | 0.0% | 3.3% |
+| noise | 25 | 0.0% | 29.2% |
+| noise | 50 | 0.0% | 61.6% |
+| dark | 0.3 | 0.0% | 11.0% |
+| bright | 2 | 0.0% | 1.4% |
+| jpeg | 5 | 19.8% | 12.6% |
+| zoom | 0.4 | 5.5% | 0.9% |
+
+- **ResNet18 is clearly more robust than the 99% CNN it replaced.** From almost the same clean
+  accuracy, it keeps 94% of it against 74% (mean 92.7% vs 73.2%), leads by at least 5 points at 11 of
+  the 21 levels, and is never more than 0.4 points behind (rotation 90).
+- **The 10 Nov noise weakness is fixed, for the noise tested.** Noise 25: 99.0% vs 42.7%; noise 50:
+  97.8% vs 6.0%, with no noisy leaf photo read as "no leaf" (99% CNN: 29.2% and 61.6%). Two results
+  point to the noise augmentation, without proving it: in the 16 Nov experiment, where only the
+  augmentation changed (25% subset, 1,000 test images), adding noise lifted a small CNN from 13% to
+  64% at noise 50; and here the depth-5 CNN, with the same augmentation but no pretraining, keeps
+  93.6%. Only Gaussian noise was tested, and after the resize the test noise (standard deviation about
+  3, 8 and 16) lies inside the training range of 0 to 25 (16 Nov).
+- **Blur, darkness and zoom improve too** (blur 4: 98.1% vs 41.0%; dark 0.3: 98.1% vs 32.7%; zoom 0.6:
+  90.4% vs 64.7%). The augmentation's random blur and crops fit the blur and zoom gains, but this run
+  cannot separate them from the effect of architecture or pretraining.
+- **Still weak: JPEG 5 (38.6%) and zoom 0.4 (47.4%)**, ResNet18's worst levels. They are also the only
+  levels where it reads more leaf photos as "no leaf" than the 99% CNN (19.8% vs 12.6%; 5.5% vs 0.9%),
+  and they remain limitations for the app.
+
 ## 26 Nov 2026: test evaluation of the final model, ResNet18 (Maryam, MacBook, Apple GPU)
 
 ```bash

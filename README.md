@@ -32,7 +32,7 @@ Partners review each other's pull requests: 1 and 2, 3 and 4, 5 and 6.
 | Data split, EDA and quality checks | Done: 38,812 train / 8,317 val / 8,318 test, stratified, seed 42; ClearML Dataset `7d1a35d50f2d4fab994f3761743d0c57`; see [docs/data_card.md](docs/data_card.md) |
 | Balanced sampler | Done: no accuracy gain on the 25% subset (88.9% vs 89.4% baseline) |
 | CNN from scratch, full data | Done (previously deployed): 99.0% test accuracy, 99.99% top-5, macro F1 0.986 (20 epochs, 64 min on a MacBook GPU) |
-| Robustness tests | Done: on 7 distortions the 99% model keeps 73.2% on average; noise is the main weakness; strong augmentation keeps the largest share of its clean accuracy (77%, against 74% for the 99% model and 59% without augmentation) (see [docs/results.md](docs/results.md)) |
+| Robustness tests | Done: on 7 distortions the final ResNet18 keeps 92.7% on average (94% of its clean accuracy), against 73.2% (74%) for the previously deployed 99% CNN; noise, the 99% model's main weakness, no longer causes a large drop (noise 50: 97.8% vs 6.0%); still weak on heavy JPEG compression (quality 5: 38.6%) and strong zoom (0.4: 47.4%) (see [docs/results.md](docs/results.md)) |
 | Grad-CAM | Done: on all 8,318 test images, 71% of the 83 mistakes are between diseases of the same plant; the 99% model puts 64% of its heatmap on the leaf, more than the same model with random weights (51% on average); it only partly passes the sanity check, so the heatmaps are a rough guide (see [docs/results.md](docs/results.md)) |
 | Gradio app (local) | Done |
 | Hyperparameter sweep | To do (waiting for the ClearML GPU queue) |
