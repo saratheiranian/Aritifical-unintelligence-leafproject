@@ -86,3 +86,13 @@ def test_main_without_the_flag_does_not_need_the_images(monkeypatch, tmp_path):
                 "class_names": ["Apple___healthy"]}, checkpoint)
     publish_model.main(["--repo-id", "user/plant-model", "--checkpoint", str(checkpoint)])
     assert calls == ["create_repo", "cnn.pt", "README.md"]  # model and card only, no image folders
+
+
+def test_card_explains_pretrained_false_on_resnet18():
+    note = publish_model.architecture_note("resnet18", {"pretrained": False, "freeze_backbone": False})
+    assert "Fine-tuned from ImageNet weights" in note
+
+
+def test_card_has_no_note_for_other_models():
+    assert publish_model.architecture_note("cnn", {}) == ""
+    assert publish_model.architecture_note("resnet18", {"pretrained": True}) == ""
