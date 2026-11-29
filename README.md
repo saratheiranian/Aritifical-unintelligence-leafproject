@@ -164,7 +164,7 @@ python -m src.publish_model --repo-id <hf-user>/plant-disease-cnn --checkpoint o
 ```
 
 The app is deployed on Render (https://plant-disease-classifier-7w10.onrender.com) and can be started
-in Colab for demo day with `notebooks/colab_demo.ipynb`; both download the model from the Hugging Face
+in Colab for demo day with `notebooks/colab_demo.ipynb`; both download the final ResNet18 model from the Hugging Face
 Hub. Settings and test results are in [docs/deployment.md](docs/deployment.md). (`src/deploy_space.py`
 deploys to a Hugging Face Space instead, which now needs a paid plan for Gradio.)
 
