@@ -33,7 +33,7 @@ Partners review each other's pull requests: 1 and 2, 3 and 4, 5 and 6.
 | Balanced sampler | Done: no accuracy gain on the 25% subset (88.9% vs 89.4% baseline) |
 | CNN from scratch, full data | Done (previously deployed): 99.0% test accuracy, 99.99% top-5, macro F1 0.986 (20 epochs, 64 min on a MacBook GPU) |
 | Robustness tests | Done: on 7 distortions the final ResNet18 keeps 92.7% on average (94% of its clean accuracy), against 73.2% (74%) for the previously deployed 99% CNN; noise, the 99% model's main weakness, no longer causes a large drop (noise 50: 97.8% vs 6.0%); still weak on heavy JPEG compression (quality 5: 38.6%) and strong zoom (0.4: 47.4%) (see [docs/results.md](docs/results.md)) |
-| Grad-CAM | Done: on all 8,318 test images, 71% of the 83 mistakes are between diseases of the same plant; the 99% model puts 64% of its heatmap on the leaf, more than the same model with random weights (51% on average); it only partly passes the sanity check, so the heatmaps are a rough guide (see [docs/results.md](docs/results.md)) |
+| Grad-CAM | Done: the final ResNet18 reads only 1 diseased leaf as healthy (99% CNN: 8), but 31% of its 72 mistakes are at least 90% confident (99% CNN: 11% of 83), so the low-confidence warning catches only 4 of them; its heatmaps pass the sanity check less well than the 99% CNN's, so they are only a rough guide (see [docs/results.md](docs/results.md)) |
 | Gradio app (local) | Done |
 | Hyperparameter sweep | To do (waiting for the ClearML GPU queue) |
 | ResNet18 (final, deployed model) | Done: **99.13% test accuracy**, 100% top-5, macro F1 0.989 (W&B run `56gczecc`; see [docs/results.md](docs/results.md)) |
@@ -42,7 +42,8 @@ Partners review each other's pull requests: 1 and 2, 3 and 4, 5 and 6.
 
 Weakest classes of the final model (ResNet18): Corn Cercospora leaf spot (F1 0.903) and Tomato Target spot (F1 0.946).
 Known limitation: photos of plants outside the 39 classes still get a confident answer
-(a maple leaf came out as "Background without leaves" at 97%). Full details, run IDs and
+(a maple leaf photo came out as "Background without leaves" at 99.9% with the final ResNet18, with
+no low-confidence warning). Full details, run IDs and
 per-epoch numbers are in [docs/results.md](docs/results.md).
 
 ## Project layout

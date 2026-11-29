@@ -5,6 +5,115 @@ sections. Newest first. Runs up to 14 Nov were tracked on app.clear.ml (project 
 while the KCL ClearML server was down; from 14 Nov runs are tracked on the team's Weights & Biases
 project (`src/config.py`), and the W&B run IDs are given with each result.
 
+## 29 Nov 2026: Grad-CAM of the final model, ResNet18 (Maryam, MacBook, Apple GPU)
+
+```bash
+python -m src.gradcam --checkpoint outputs/resnet18_final.pt outputs/final_model.pt \
+    --attention-sample 1000 --output-dir outputs/gradcam_final --run-name maryam-gradcam-final
+```
+
+Run on 22 Nov: W&B run `17vfdlt1` (project Aritifical-unintelligence-leafproject), code at commit
+`94534843`, figures and tables (not committed) in `outputs/gradcam_final/`. Same method and settings
+as the 15 Nov entry. ResNet18 goes first, so the mistakes, figures and sanity check below are for
+ResNet18; the 99% CNN's mistakes come from the 15 Nov run (`outputs/gradcam/`, W&B `7hnz7t1s`). The
+99% CNN's heat on the leaf is identical to 15 Nov on every one of the 1,000 photos, so the two runs
+compare directly. For ResNet18, Grad-CAM uses its last block (`layer4`), whose feature maps are 4x4
+for a 128x128 input, against 8x8 for the CNN, so its heatmaps are coarser.
+
+**How sure the model is when it is wrong** (all 8,318 test images; `gradcam_mistakes.csv`).
+
+| | ResNet18 (final, deployed) | 99% CNN (15 Nov) |
+| --- | --- | --- |
+| Mistakes | 72 | 83 |
+| At least 90% confident | 22 (31%) | 9 (11%) |
+| At least 80% confident | 33 | 20 |
+| Median confidence on mistakes | 78.3% | 66.4% |
+| Below 50%, so the app shows its warning | 4 (6%) | 7 (8%) |
+| Between diseases of the same plant | 55 (76%) | 59 (71%) |
+| Diseased leaf read as healthy | 1 | 8 |
+
+The 72 mistakes match ResNet18's test accuracy (99.13%, 26 Nov entry).
+
+| Most confused pairs of ResNet18 (true, predicted) | ResNet18 | 99% CNN (15 Nov) |
+| --- | --- | --- |
+| Tomato: Target Spot, read as Tomato: Spider mites Two-spotted spider mite | 16 | 5 |
+| Corn: Northern Leaf Blight, read as Corn: Cercospora leaf spot Gray leaf spot | 8 | 6 |
+| Corn: Cercospora leaf spot Gray leaf spot, read as Corn: Northern Leaf Blight | 7 | 10 |
+| Tomato: Late blight, read as Tomato: Early blight | 6 | 3 |
+| Tomato: Tomato Yellow Leaf Curl Virus, read as Tomato: Spider mites Two-spotted spider mite | 6 | 2 |
+
+- **ResNet18 makes slightly fewer mistakes, but is surer of them.** 22 of its 72 mistakes are at least
+  90% confident, against 9 of 83 (Fisher's exact test p = 0.003), and the median confidence is 78.3%
+  against 66.4%. Low confidence is therefore a weaker warning sign for the final model: the app's
+  warning appears for only 4 of its 72 mistakes. The 99% CNN's 7 of 83 is not clearly different (p =
+  0.55).
+- **Fewer of its mistakes are the costly kind.** Only 1 diseased leaf is read as healthy (Tomato
+  Target Spot read as Soybean healthy at 47.9%, so with the warning), against 8 (p = 0.04). The share
+  of mistakes within one plant is about the same (76% against 71%, p = 0.47).
+- **Tomato Target Spot read as Spider mites is now the largest confusion** (16, against 5), and with
+  Yellow Leaf Curl Virus and Leaf Mold, 24 images are read as Spider mites (26 Nov entry). The two
+  corn leaf spots are confused about as often as before (15 in both directions, against 16).
+- **The heatmaps cannot show why.** On ResNet18's 4 most confident mistakes (3 Target Spot read as
+  Spider mites and 1 Corn Cercospora read as Northern Leaf Blight, at 99 to 100%;
+  `gradcam_mistakes.png`), the heatmaps for the chosen and for the true class lie on the same central
+  part of the leaf and look almost the same. At 4x4 they do not single out the lesions that tell the
+  diseases apart. On the 4 random photos (`gradcam_models.png`) both models are correct at 100%; the
+  99% CNN's heat follows the Esca and Septoria spots, while ResNet18's covers most of the leaf.
+- **Distortions** (`gradcam_distortions.png`, the same two photos as on 15 Nov). ResNet18 keeps the
+  diseased tomato leaf correct at 100% under blur 2, noise 25, dark 0.5 and zoom 0.6, where the 99% CNN
+  read it as Background without leaves at noise 25. The healthy strawberry fails only under zoom 0.6
+  (Soybean healthy, 81%), against blur 2 and zoom 0.6 for the 99% CNN.
+
+The p-values treat each model's mistakes as a sample and do not cover variation between training
+runs; each model was trained once.
+
+**Heat on the leaf and sanity check** (1,000 random photos, the same photos and leaf masks as on
+15 Nov; `gradcam_attention_summary.csv`, `gradcam_sanity_summary.csv`).
+
+| | ResNet18 (final) | 99% CNN |
+| --- | --- | --- |
+| Heat on the leaf (95% interval) | 58.3% (57.5 to 59.0%) | 64.4% (63.4 to 65.4%) |
+| Same network with random weights, 5 initialisations | 48.0 to 59.5% (mean 53.0%) | 37.6 to 55.6% (mean 51.3%) |
+| Trained minus random (points) | -1.3 to +10.2 | +8.7 to +26.8 |
+| Rank correlation, trained against random heatmap | 0.32 on average (-0.03 to 0.58) | 0.17 on average (-0.21 to 0.31) |
+
+| ResNet18, random initialisation (seed) | 42 | 43 | 44 | 45 | 46 |
+| --- | --- | --- | --- | --- | --- |
+| Rank correlation with the trained heatmap | 0.29 | 0.45 | 0.30 | -0.03 | 0.58 |
+| Heat on the leaf | 51.8% | 53.2% | 52.4% | 48.0% | 59.5% |
+
+- **For ResNet18, Grad-CAM passes the sanity check less well than for the 99% CNN.** Its heatmaps are
+  more similar to those of the same network with random weights (0.32 against 0.17 on average, up to
+  0.58 for seed 46; each with a 95% interval of at most ±0.03), and with seed 46 the random network
+  puts more heat on the leaf than the trained one (59.5% against 58.3%; paired difference 1.3 points,
+  0.9 to 1.6). The trained model is above the other four random networks by 5.0 to 10.2 points. So
+  ResNet18's heatmaps are an even rougher guide than the CNN's and should not be used as proof of what
+  the model looks at.
+- **Heat on the leaf cannot be compared directly between the two models** (58.3% against 64.4%;
+  paired difference 6.1 points, 5.5 to 6.8). A 4x4 heatmap enlarged to 128x128 spreads more heat
+  across the leaf edge onto the background than an 8x8 one, so the lower share may come from the
+  resolution rather than from more use of the background. A fair comparison would need ResNet18's
+  heatmap from an 8x8 layer (`layer3`), which `src/gradcam.py` does not offer yet.
+
+**App check: a maple leaf** (26 Nov, `python app/app.py --checkpoint outputs/resnet18_final.pt
+outputs/final_model.pt`). Media's photo of a dry maple leaf held in a hand outdoors (17 Nov,
+`docs/deployment.md`; a copy received through WhatsApp). Maple is not one of the 39 classes.
+
+| | ResNet18 (final) | 99% CNN |
+| --- | --- | --- |
+| Top prediction | Background without leaves, 99.9% | Background without leaves, 52.5% |
+| Second | Corn: Northern Leaf Blight, 0.0% | Corn: Cercospora leaf spot Gray leaf spot, 26.2% |
+| Low-confidence warning (below 50%) | no | no |
+
+The 99% CNN gives close to its 17 Nov result for this photo (54%, then Cercospora 25%), so the
+WhatsApp copy behaves like the original. ResNet18 answered this photo of a plant it does not know with
+near-certainty, so the warning could not help; the 99% CNN was unsure but also stayed just above the
+50% threshold. One photo cannot show how often this happens, but it fits the confidence on mistakes
+above: the final model is wrong more confidently.
+
+From the Grad-CAM side, ResNet18's mistakes are less often the costly kind than the 99% CNN's, but it
+is more confident when wrong, and its heatmaps are a less reliable explanation of its predictions.
+
 ## 26 Nov 2026: robustness test of the final model, ResNet18 (Maryam, MacBook, Apple GPU)
 
 ```bash
