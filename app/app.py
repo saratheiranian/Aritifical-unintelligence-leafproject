@@ -59,8 +59,8 @@ def find_checkpoints(cli_paths):
             files = [f for f in list_repo_files(repo) if f.endswith(".pt")]
         except Exception as e:  # any error here means the repo cannot be read
             raise SystemExit(
-                f"Could not read the Hugging Face repo {repo!r} ({type(e).__name__}): "
-                "check the name, that the repo is public, and the internet connection"
+                f"Could not read the Hugging Face repo {repo!r}. Check the name, that the repo is public "
+                f"(or HF_TOKEN is set), and the internet connection.\n{type(e).__name__}: {e}"
             ) from e
         if not files:
             raise SystemExit(f"The Hugging Face repo {repo!r} has no .pt model files")
@@ -199,14 +199,14 @@ def build_app(checkpoints):
 
         with gr.Tab("About"):
             gr.Markdown(
-                "**How it works.** A convolutional neural network trained from scratch in PyTorch on "
-                "the PlantVillage dataset (55,447 images, 39 classes, stratified 70/15/15 split). "
-                "Images are resized and normalised exactly as in training.\n\n"
+                "**How it works.** A ResNet18 network in PyTorch, pretrained on ImageNet photos and then fine-tuned "
+                "on the PlantVillage dataset (55,447 images, 39 classes, stratified 70/15/15 split). "
+                "Images are resized to 128x128 and normalised exactly as in training.\n\n"
                 "**Limitations.** Training photos show single leaves on plain backgrounds. Photos taken "
                 "outdoors, with several leaves or other plants, are much less reliable (the final model got "
-                "14.4% right on 236 real field photos from PlantDoc, against 99.0% on lab photos), and plants or "
-                "diseases outside the list are always mapped to one of the known classes. Use the "
-                "low-confidence warning and the example images to judge a prediction, and ask an expert "
+                "16.9% right on 236 real field photos from PlantDoc, against 99.1% test accuracy on lab "
+                "photos), and plants or diseases outside the list are always mapped to one of the known classes. "
+                "Use the low-confidence warning and the example images to judge a prediction, and ask an expert "
                 "before acting on it.\n\n"
                 "**Privacy.** Uploaded images are not stored unless you flag a prediction.\n\n"
                 "**Classes:** " + ", ".join(pretty_name(c) for c in class_names)
