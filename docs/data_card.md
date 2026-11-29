@@ -76,9 +76,7 @@ section 2 and the Responsible AI paragraph.
   PlantDoc field photos of 27 shared classes, the 99% model reaches only 14.4% accuracy (macro F1
   0.128, chance 2.6%); see "Field-photo test" below. This is the most important limitation.
 - Closed set: any photo is mapped to one of the 39 classes, even a plant that is not in the dataset
-  (the earlier 99% CNN read a maple leaf photo as "Background without leaves" with 97% confidence;
-  the final ResNet18 read another maple leaf photo the same way with 99.9%, without the
-  low-confidence warning).
+  (a maple leaf was classified as "Background without leaves" with 97% confidence).
 - Imbalance: rare classes have fewer training examples, so their scores are less reliable.
 - Geography and varieties: the Hugging Face card does not say where or how the images were taken.
   The original PlantVillage photos were taken at agricultural research stations in the USA
