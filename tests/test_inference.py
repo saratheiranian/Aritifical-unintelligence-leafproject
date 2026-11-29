@@ -106,6 +106,8 @@ def test_wrong_repo_name_gives_one_clear_message(monkeypatch, tmp_path, capsys):
         app.find_checkpoints(None)
     assert "404 Repository Not Found" in str(stop.value)  # the original error is shown too
     assert "HF_TOKEN" in str(stop.value)  # private repos work with a token
+    advice, original = str(stop.value).split("\n", 1)
+    assert "Check the name" in advice and original == "OSError: 404 Repository Not Found"  # advice first
     assert downloads == []  # the pictures are not tried, so there is no misleading gallery warning
     assert "galleries" not in capsys.readouterr().out
 
