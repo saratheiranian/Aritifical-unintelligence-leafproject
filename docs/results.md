@@ -228,7 +228,7 @@ images. Accuracy, top-5 and macro F1 are identical to the earlier evaluation of 
 Training settings (from Amrit, 26 Nov): ResNet18 pretrained on ImageNet, fully fine-tuned, 128x128
 input, `--augment noise`, at most 15 epochs with patience 4 (best epoch 12, validation accuracy
 99.25%), AdamW lr 3e-4 with cosine schedule, batch size 64, no balanced sampler. Training run:
-original run not logged; rerun with identical settings: pending.
+original run not logged; rerun with identical settings on 29 Nov, W&B `9ka3yk74` (best validation accuracy 99.28%; test accuracy 99.41%, top-5 100%, macro F1 0.992, W&B `9wa999kr`). The depth-5 CNN was rerun the same way (W&B `mgro935j`, stopped after 27 epochs like the original; test accuracy 98.61%, macro F1 0.982, W&B `qdsyut3e`). The reruns only record the training settings; the deployed model is still the original file. The two ResNet18 runs differ by 0.28 points on the test set (49 against 72 mistakes), more than the gap between the deployed ResNet18 and the 99% CNN (0.13 points, 72 against 83), so a difference this small between single runs should not be read as a real difference.
 
 | Model | Status | Test acc | Top-5 | Macro F1 | Source |
 | --- | --- | --- | --- | --- | --- |
