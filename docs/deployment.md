@@ -41,8 +41,8 @@ Files that would be uploaded to the Space:
 - Test accuracy (Amrit, `src.evaluate`): 99.13%, top-5 100%, macro F1 0.989. It was trained from ImageNet
   weights; the checkpoint stores `pretrained=False` on purpose, so the app loads the fine-tuned weights
   instead of downloading the ImageNet ones again.
-- The checkpoint is Amrit's `outputs/final_resnet18/best_model.pt` (W&B run `rbccs1x4`, see results.md),
-  saved locally as `outputs/resnet18.pt` and uploaded with
+- The checkpoint is Amrit's `outputs/final_resnet18/best_model.pt` (field-tested in W&B run `rbccs1x4`, see
+  results.md, 18 Nov; the training run was not logged), saved locally as `outputs/resnet18.pt` and uploaded with
   `python -m src.publish_model --repo-id Media1234/plant-disease-cnn --checkpoint outputs/resnet18.pt`,
   so the Hub now has `resnet18.pt`. The old `cnn.pt` was deleted from the Hub, so the app shows only this model.
 - CPU timing with the same laptop and command as in "CPU timing" below, using `outputs/resnet18.pt`:
@@ -132,6 +132,8 @@ Live at https://plant-disease-classifier-7w10.onrender.com (Render free web serv
   `GRADIO_SERVER_NAME=0.0.0.0`, `GRADIO_SERVER_PORT=10000`.
 - Example images: `app/examples/` and `app/class_examples/` are git-ignored, so they are also in the
   Hugging Face repo, and the app downloads them at start-up when `HF_MODEL_REPO` is set.
+  To upload them again after `python -m src.make_app_assets`, run
+  `python -m src.publish_model --repo-id Media1234/plant-disease-cnn --checkpoint outputs/resnet18.pt --with-examples`.
 - Free plan: 0.1 CPU and 512 MB RAM, which is enough for ResNet18. It sleeps after 15 minutes without
   visitors, so the first visit after that takes 1 to 2 minutes. Flagged predictions are saved on Render's temporary disk, so they are lost when the app sleeps, restarts or is redeployed.
 - Tested on 18 Nov from a laptop and an iPhone. The same tomato photo as in the Colab test gave
