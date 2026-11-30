@@ -64,8 +64,8 @@ def architecture_note(arch, model_kwargs):
     """Explain pretrained=False on a fine-tuned ResNet18, so readers do not think it was trained from scratch."""
     if arch == "resnet18" and model_kwargs.get("pretrained") is False:
         return (
-            ". Fine-tuned from ImageNet weights: `pretrained=False` only stops the app from downloading "
-            "the ImageNet weights again, because this file already holds the fine-tuned ones"
+            ". Fine-tuned from ImageNet weights: `pretrained=False` only means the ImageNet weights are not "
+            "downloaded again when the file is loaded, because this file already holds the fine-tuned ones"
         )
     return ""
 
