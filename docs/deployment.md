@@ -101,6 +101,12 @@ demo day (temporary public link) and Render.com for a permanent link. The Colab 
 - The example gallery and the "training images of the predicted class" were empty in Colab at first,
   because `app/examples` and `app/class_examples` are not in Git. They are now also in the Hugging Face
   repo, and the app downloads them at start-up (PR #55).
+- Retest with ResNet18 (29 and 30 Nov): cell 2 downloaded `resnet18.pt` and the 129 example images, and
+  the app header showed resnet18. On 29 Nov Gradio could not create the public link ("Could not create
+  share link", an expired certificate on Gradio's share server, not in our code), so the app only ran
+  inside the notebook. On 30 Nov the same notebook gave a working `https://....gradio.live` link: on an
+  iPhone the Apple: Black rot example gave Apple: Black rot (100%), with the captioned examples and the
+  training images of the predicted class. If the link fails on demo day, use the Render link instead.
 
 ## Phone test (17 Nov)
 
