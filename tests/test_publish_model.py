@@ -86,3 +86,35 @@ def test_main_without_the_flag_does_not_need_the_images(monkeypatch, tmp_path):
                 "class_names": ["Apple___healthy"]}, checkpoint)
     publish_model.main(["--repo-id", "user/plant-model", "--checkpoint", str(checkpoint)])
     assert calls == ["create_repo", "cnn.pt", "README.md"]  # model and card only, no image folders
+
+
+def test_card_explains_pretrained_false_on_resnet18():
+    note = publish_model.architecture_note("resnet18", {"pretrained": False, "freeze_backbone": False})
+    assert "Fine-tuned from ImageNet weights" in note
+
+
+def test_card_has_no_note_for_other_models():
+    assert publish_model.architecture_note("cnn", {}) == ""
+    assert publish_model.architecture_note("resnet18", {"pretrained": True}) == ""
+
+
+
+def test_main_puts_the_note_on_the_resnet18_card(monkeypatch, tmp_path):
+    cards = {}
+
+    class FakeHfApi:
+        def create_repo(self, *args, **kwargs):
+            pass
+
+        def upload_file(self, path_or_fileobj, path_in_repo, repo_id):
+            if path_in_repo == "README.md":
+                cards["text"] = path_or_fileobj.decode()
+
+    fake_hub = types.ModuleType("huggingface_hub")
+    fake_hub.HfApi = FakeHfApi
+    monkeypatch.setitem(sys.modules, "huggingface_hub", fake_hub)
+    checkpoint = tmp_path / "resnet18.pt"
+    torch.save({"arch": "resnet18", "val_acc": 0.99, "img_size": 128, "class_names": ["Apple___healthy"],
+                "model_kwargs": {"num_classes": 1, "pretrained": False, "freeze_backbone": False}}, checkpoint)
+    publish_model.main(["--repo-id", "user/plant-model", "--checkpoint", str(checkpoint)])
+    assert "pretrained=False, freeze_backbone=False). Fine-tuned from ImageNet weights" in cards["text"]

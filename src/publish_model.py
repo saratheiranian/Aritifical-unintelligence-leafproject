@@ -30,7 +30,7 @@ datasets:
 Predicts one of {n} PlantVillage classes (plant + disease, or healthy) from a leaf photo.
 Built for the KCL 5CCSAGAP small group project.
 
-- Architecture: `{arch}` ({kwargs})
+- Architecture: `{arch}` ({kwargs}){note}
 - Input: RGB image resized to {img}x{img}, normalised with ImageNet mean/std
 - Best validation accuracy: {val}
 - Trained on a stratified 70% split of [DScomp380/plant_village](https://huggingface.co/datasets/DScomp380/plant_village)
@@ -58,6 +58,16 @@ This is a student project, not a diagnostic tool.
 
 
 APP_DIR = Path(__file__).resolve().parent.parent / "app"
+
+
+def architecture_note(arch, model_kwargs):
+    """Explain pretrained=False on a fine-tuned ResNet18, so readers do not think it was trained from scratch."""
+    if arch == "resnet18" and model_kwargs.get("pretrained") is False:
+        return (
+            ". Fine-tuned from ImageNet weights: `pretrained=False` only means the ImageNet weights are not "
+            "downloaded again when the file is loaded, because this file already holds the fine-tuned ones"
+        )
+    return ""
 
 
 def example_folders(app_dir=None):
@@ -110,6 +120,7 @@ def main(argv=None):
     card = CARD.format(
         arch=ckpt["arch"],
         kwargs=", ".join(f"{k}={v}" for k, v in ckpt["model_kwargs"].items()),
+        note=architecture_note(ckpt["arch"], ckpt["model_kwargs"]),
         n=len(ckpt["class_names"]),
         img=ckpt["img_size"],
         val=val,
