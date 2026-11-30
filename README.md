@@ -1,8 +1,8 @@
 # Plant disease classifier
 
 KCL 5CCSAGAP small group project: classify plant diseases from leaf photos (39 classes,
-[PlantVillage](https://huggingface.co/datasets/DScomp380/plant_village)) with a CNN built from
-scratch in PyTorch, tracked in W&B, served with Gradio on Render.
+[PlantVillage](https://huggingface.co/datasets/DScomp380/plant_village)) with PyTorch: CNNs built from
+scratch and a pretrained ResNet18, which is the final model; tracked in W&B, served with Gradio on Render.
 
 ## Team
 
@@ -23,7 +23,7 @@ Partners review each other's pull requests: 1 and 2, 3 and 4, 5 and 6.
 
 - Repository: https://github.com/saratheiranian/Aritifical-unintelligence-leafproject
 - Deployed app (Render): https://plant-disease-classifier-7w10.onrender.com
-- Final model: ResNet18 (`resnet18_final.pt`), 99.13% test accuracy, 100% top-5, macro F1 0.989 (W&B run `56gczecc`). Previously deployed: the 99% CNN (ClearML task `1bee769f0c32413e8b0ad57fdcc7d626`, 99.0% test accuracy). Results log: [docs/results.md](docs/results.md)
+- Final model: ResNet18 (`resnet18_final.pt`, the same file as `resnet18.pt` on the Hugging Face Hub), 99.13% test accuracy, 100% top-5, macro F1 0.989 (W&B run `56gczecc`). Previously deployed: the 99% CNN (ClearML task `1bee769f0c32413e8b0ad57fdcc7d626`, 99.0% test accuracy). Results log: [docs/results.md](docs/results.md)
 
 ## Status and results
 
@@ -37,7 +37,7 @@ Partners review each other's pull requests: 1 and 2, 3 and 4, 5 and 6.
 | Gradio app (local) | Done |
 | Hyperparameter sweep | To do (waiting for the ClearML GPU queue) |
 | ResNet18 (final, deployed model) | Done: **99.13% test accuracy**, 100% top-5, macro F1 0.989 (W&B run `56gczecc`; see [docs/results.md](docs/results.md)) |
-| Deployment | Done: Render (permanent link) and a Colab notebook for demo day |
+| Deployment | Done: Render (permanent link) and a Colab notebook for demo day, both running the final ResNet18 |
 | Report, demo video, AI use statement | To do (deadline 3 Dec 2026, 4pm) |
 
 Weakest classes of the final model (ResNet18): Corn Cercospora leaf spot (F1 0.903) and Tomato Target spot (F1 0.946).
