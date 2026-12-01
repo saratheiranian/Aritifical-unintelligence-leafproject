@@ -1,8 +1,7 @@
 """Model architectures: two CNNs written from scratch (plain and residual), plus a ResNet18 baseline."""
 
 import torch
-from torch import nn, optim
-from torch.optim import lr_scheduler
+from torch import nn
 from torchvision import models
 
 NUM_CLASSES = 39
@@ -110,38 +109,16 @@ class ResidualCNN(nn.Module):
     def forward(self, x):
         return self.head(self.features(self.stem(x)))
 
-NUM_CLASSES = 39
 
-
-
-
-def resnet18_finetune(
-    num_classes=NUM_CLASSES, pretrained=True, freeze_backbone=False
-):
-  weights = models.ResNet18_Weights.IMAGENET1K_V1 if pretrained else None
-  model_ft = models.resnet18(weights=weights)
-
-  if freeze_backbone:
-    for param in model_ft.parameters():
-      param.requires_grad = False
-
-  num_ftrs = model_ft.fc.in_features
-  model_ft.fc = nn.Linear(num_ftrs, num_classes)
-
-
-  return model_ft
-
-if __name__ == "__main__":
-  device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-  model, criterion, optimizer, scheduler = resnet18_finetune(device)
-  print(f"ResNet18 baseline successfully initialized for {NUM_CLASSES} classes.")
-
-if __name__ == "__main__":
-  device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-  model, criterion, optimizer, scheduler = resnet18_finetune(device)
-  print(f"ResNet18 baseline successfully initialized for {NUM_CLASSES} classes.")
+def resnet18_finetune(num_classes=NUM_CLASSES, pretrained=True, freeze_backbone=False):
+    """Transfer-learning baseline: ImageNet ResNet18 with a new classification layer."""
+    weights = models.ResNet18_Weights.DEFAULT if pretrained else None
+    model = models.resnet18(weights=weights)
+    if freeze_backbone:
+        for param in model.parameters():
+            param.requires_grad = False
+    model.fc = nn.Linear(model.fc.in_features, num_classes)
+    return model
 
 
 def build_model(arch, **kwargs):
