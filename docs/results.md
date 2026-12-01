@@ -5,6 +5,315 @@ sections. Newest first. Runs up to 14 Nov were tracked on app.clear.ml (project 
 while the KCL ClearML server was down; from 14 Nov runs are tracked on the team's Weights & Biases
 project (`src/config.py`), and the W&B run IDs are given with each result.
 
+## 29 Nov 2026: Grad-CAM of the final model, ResNet18 (Maryam, MacBook, Apple GPU)
+
+```bash
+python -m src.gradcam --checkpoint outputs/resnet18_final.pt outputs/final_model.pt \
+    --attention-sample 1000 --output-dir outputs/gradcam_final --run-name maryam-gradcam-final
+```
+
+Run on 22 Nov: W&B run `17vfdlt1` (project Aritifical-unintelligence-leafproject), code at commit
+`94534843`, figures and tables (not committed) in `outputs/gradcam_final/`. Same method and settings
+as the 15 Nov entry. ResNet18 goes first, so the mistakes, figures and sanity check below are for
+ResNet18; the 99% CNN's mistakes come from the 15 Nov run (`outputs/gradcam/`, W&B `7hnz7t1s`). The
+99% CNN's heat on the leaf is identical to 15 Nov on every one of the 1,000 photos, so the two runs
+compare directly. For ResNet18, Grad-CAM uses its last block (`layer4`), whose feature maps are 4x4
+for a 128x128 input, against 8x8 for the CNN, so its heatmaps are coarser.
+
+**How sure the model is when it is wrong** (all 8,318 test images; `gradcam_mistakes.csv`).
+
+| | ResNet18 (final, deployed) | 99% CNN (15 Nov) |
+| --- | --- | --- |
+| Mistakes | 72 | 83 |
+| At least 90% confident | 22 (31%) | 9 (11%) |
+| At least 80% confident | 33 | 20 |
+| Median confidence on mistakes | 78.3% | 66.4% |
+| Below 50%, so the app shows its warning | 4 (6%) | 7 (8%) |
+| Between diseases of the same plant | 55 (76%) | 59 (71%) |
+| Diseased leaf read as healthy | 1 | 8 |
+
+The 72 mistakes match ResNet18's test accuracy (99.13%, 26 Nov entry).
+
+| Most confused pairs of ResNet18 (true, predicted) | ResNet18 | 99% CNN (15 Nov) |
+| --- | --- | --- |
+| Tomato: Target Spot, read as Tomato: Spider mites Two-spotted spider mite | 16 | 5 |
+| Corn: Northern Leaf Blight, read as Corn: Cercospora leaf spot Gray leaf spot | 8 | 6 |
+| Corn: Cercospora leaf spot Gray leaf spot, read as Corn: Northern Leaf Blight | 7 | 10 |
+| Tomato: Late blight, read as Tomato: Early blight | 6 | 3 |
+| Tomato: Tomato Yellow Leaf Curl Virus, read as Tomato: Spider mites Two-spotted spider mite | 6 | 2 |
+
+- **ResNet18 makes slightly fewer mistakes, but is surer of them.** 22 of its 72 mistakes are at least
+  90% confident, against 9 of 83 (Fisher's exact test p = 0.003), and the median confidence is 78.3%
+  against 66.4%. Low confidence is therefore a weaker warning sign for the final model: the app's
+  warning appears for only 4 of its 72 mistakes. The 99% CNN's 7 of 83 is not clearly different (p =
+  0.55).
+- **Fewer of its mistakes are the costly kind.** Only 1 diseased leaf is read as healthy (Tomato
+  Target Spot read as Soybean healthy at 47.9%, so with the warning), against 8 (p = 0.04). The share
+  of mistakes within one plant is about the same (76% against 71%, p = 0.47).
+- **Tomato Target Spot read as Spider mites is now the largest confusion** (16, against 5), and with
+  Yellow Leaf Curl Virus and Leaf Mold, 24 images are read as Spider mites (26 Nov entry). The two
+  corn leaf spots are confused about as often as before (15 in both directions, against 16).
+- **The heatmaps cannot show why.** On ResNet18's 4 most confident mistakes (3 Target Spot read as
+  Spider mites and 1 Corn Cercospora read as Northern Leaf Blight, at 99 to 100%;
+  `gradcam_mistakes.png`), the heatmaps for the chosen and for the true class lie on the same central
+  part of the leaf and look almost the same. At 4x4 they do not single out the lesions that tell the
+  diseases apart. On the 4 random photos (`gradcam_models.png`) both models are correct at 100%; the
+  99% CNN's heat follows the Esca and Septoria spots, while ResNet18's covers most of the leaf.
+- **Distortions** (`gradcam_distortions.png`, the same two photos as on 15 Nov). ResNet18 keeps the
+  diseased tomato leaf correct at 100% under blur 2, noise 25, dark 0.5 and zoom 0.6, where the 99% CNN
+  read it as Background without leaves at noise 25. The healthy strawberry fails only under zoom 0.6
+  (Soybean healthy, 81%), against blur 2 and zoom 0.6 for the 99% CNN.
+
+The p-values treat each model's mistakes as a sample and do not cover variation between training
+runs; each model was trained once.
+
+**Heat on the leaf and sanity check** (1,000 random photos, the same photos and leaf masks as on
+15 Nov; `gradcam_attention_summary.csv`, `gradcam_sanity_summary.csv`).
+
+| | ResNet18 (final) | 99% CNN |
+| --- | --- | --- |
+| Heat on the leaf (95% interval) | 58.3% (57.5 to 59.0%) | 64.4% (63.4 to 65.4%) |
+| Same network with random weights, 5 initialisations | 48.0 to 59.5% (mean 53.0%) | 37.6 to 55.6% (mean 51.3%) |
+| Trained minus random (points) | -1.3 to +10.2 | +8.7 to +26.8 |
+| Rank correlation, trained against random heatmap | 0.32 on average (-0.03 to 0.58) | 0.17 on average (-0.21 to 0.31) |
+
+| ResNet18, random initialisation (seed) | 42 | 43 | 44 | 45 | 46 |
+| --- | --- | --- | --- | --- | --- |
+| Rank correlation with the trained heatmap | 0.29 | 0.45 | 0.30 | -0.03 | 0.58 |
+| Heat on the leaf | 51.8% | 53.2% | 52.4% | 48.0% | 59.5% |
+
+- **For ResNet18, Grad-CAM passes the sanity check less well than for the 99% CNN.** Its heatmaps are
+  more similar to those of the same network with random weights (0.32 against 0.17 on average, up to
+  0.58 for seed 46; each with a 95% interval of at most ±0.03), and with seed 46 the random network
+  puts more heat on the leaf than the trained one (59.5% against 58.3%; paired difference 1.3 points,
+  0.9 to 1.6). The trained model is above the other four random networks by 5.0 to 10.2 points. So
+  ResNet18's heatmaps are an even rougher guide than the CNN's and should not be used as proof of what
+  the model looks at.
+- **Heat on the leaf cannot be compared directly between the two models** (58.3% against 64.4%;
+  paired difference 6.1 points, 5.5 to 6.8). A 4x4 heatmap enlarged to 128x128 spreads more heat
+  across the leaf edge onto the background than an 8x8 one, so the lower share may come from the
+  resolution rather than from more use of the background. A fair comparison would need ResNet18's
+  heatmap from an 8x8 layer (`layer3`), which `src/gradcam.py` does not offer yet.
+
+**App check: a maple leaf** (26 Nov, `python app/app.py --checkpoint outputs/resnet18_final.pt
+outputs/final_model.pt`). Media's photo of a dry maple leaf held in a hand outdoors (17 Nov,
+`docs/deployment.md`; a copy received through WhatsApp). Maple is not one of the 39 classes.
+
+| | ResNet18 (final) | 99% CNN |
+| --- | --- | --- |
+| Top prediction | Background without leaves, 99.9% | Background without leaves, 52.5% |
+| Second | Corn: Northern Leaf Blight, 0.0% | Corn: Cercospora leaf spot Gray leaf spot, 26.2% |
+| Low-confidence warning (below 50%) | no | no |
+
+The 99% CNN gives close to its 17 Nov result for this photo (54%, then Cercospora 25%), so the
+WhatsApp copy behaves like the original. ResNet18 answered this photo of a plant it does not know with
+near-certainty, so the warning could not help; the 99% CNN was unsure but also stayed just above the
+50% threshold. One photo cannot show how often this happens, but it fits the confidence on mistakes
+above: the final model is wrong more confidently.
+
+From the Grad-CAM side, ResNet18's mistakes are less often the costly kind than the 99% CNN's, but it
+is more confident when wrong, and its heatmaps are a less reliable explanation of its predictions.
+
+## 26 Nov 2026: robustness test of the final model, ResNet18 (Maryam, MacBook, Apple GPU)
+
+```bash
+python -m src.robustness --checkpoint outputs/resnet18_final.pt outputs/final_model.pt outputs/depth5_final.pt \
+    --output-dir outputs/robustness_final --run-name maryam-robustness-final
+```
+
+Run on 22 Nov: W&B run `o6wbl5zb` (project Aritifical-unintelligence-leafproject), code at commit
+`94534843`, tables and figures (not committed) in `outputs/robustness_final/`. Same test as 10 Nov:
+all 8,318 test images, 7 distortions at 3 strengths, seeded noise, identical images for every model.
+The 99% CNN repeats its 10 Nov accuracy at all 21 distorted levels (to one decimal), so the two
+entries compare directly. The depth-5 CNN (not chosen) was also in the run and is used once below.
+
+Models (details in the 26 Nov and 27 Oct entries), both 128x128 input, AdamW with cosine schedule,
+batch size 64:
+
+- `resnet18_final`, the final, deployed model: ResNet18 pretrained on ImageNet, fully fine-tuned,
+  `--augment noise`, lr 3e-4, best epoch 12 of at most 15 (validation accuracy 99.25%).
+- `final_model`, the 99% CNN deployed before: 4-block CNN trained from scratch, `basic` augmentation,
+  lr 1e-3, 20 epochs (ClearML task `1bee769f0c32413e8b0ad57fdcc7d626`).
+
+`noise` augmentation is `strong` (random crops, flips, rotation up to 30°, colour jitter ±40%, blur)
+plus Gaussian noise (16 Nov); `basic` is a flip, rotation up to 15° and colour jitter ±20%. No level
+includes JPEG compression. The two models differ in augmentation, architecture, pretraining and
+training settings at once, and each was trained once, so this entry compares the two models and
+cannot say which difference caused a gap.
+
+| Model | Clean | Mean over the 21 distorted levels | Drop (points) | Share of clean accuracy kept | Worst level |
+| --- | --- | --- | --- | --- | --- |
+| ResNet18 (final, deployed) | 99.1% | **92.7%** | 6.4 | **94%** | jpeg 5 (38.6%) |
+| 99% CNN (previously deployed) | 99.0% | 73.2% | 25.8 | 74% | noise 50 (6.0%) |
+
+Accuracy at every level (random guessing is 2.6%; strengths as defined on 10 Nov). Values are from
+`robustness_table.md` without the depth-5 column; as on 10 Nov, bold marks a lead of at least 5 points.
+
+| Distortion | Strength | ResNet18 (`resnet18_final`) | 99% CNN (`final_model`) |
+| --- | --- | --- | --- |
+| clean | - | 99.1% | 99.0% |
+| blur | 1 | 99.1% | 95.9% |
+| blur | 2 | **99.1%** | 72.6% |
+| blur | 4 | **98.1%** | 41.0% |
+| noise | 10 | 99.1% | 97.8% |
+| noise | 25 | **99.0%** | 42.7% |
+| noise | 50 | **97.8%** | 6.0% |
+| dark | 0.7 | 99.0% | 98.5% |
+| dark | 0.5 | **98.9%** | 84.2% |
+| dark | 0.3 | **98.1%** | 32.7% |
+| bright | 1.3 | 99.1% | 98.7% |
+| bright | 1.6 | 98.7% | 95.9% |
+| bright | 2 | **96.0%** | 79.3% |
+| rotation | 30 | 98.7% | 98.2% |
+| rotation | 60 | 97.7% | 96.1% |
+| rotation | 90 | 96.1% | 96.5% |
+| jpeg | 30 | 99.0% | 98.7% |
+| jpeg | 15 | **97.8%** | 91.3% |
+| jpeg | 5 | **38.6%** | 24.5% |
+| zoom | 0.8 | 99.3% | 95.9% |
+| zoom | 0.6 | **90.4%** | 64.7% |
+| zoom | 0.4 | **47.4%** | 26.3% |
+
+**Uncertainty.** With 8,318 images, every accuracy in the table above has a 95% interval of at most
+±1.1 points (Wilson interval; Newcombe interval for the differences). For each bold level, the 95%
+interval of the difference between the two models lies at least 5.9 points above zero. The interval
+includes zero only on clean images (-0.2 to +0.4 points), at rotation 90 (-0.9 to +0.2) and at JPEG 30
+(just below zero to +0.6), so no difference can be shown there. The differences are treated as
+independent, which probably overstates the uncertainty, since both models see the same images. These
+intervals only cover the choice of test images; each model was trained once, and the variation between
+training runs is not measured, which is why only leads of 5 points or more are bolded.
+
+**Leaf photos read as "no leaf"** (Background_without_leaves, from `robustness_no_leaf_table.md`).
+Clean photos and every level not listed are at 1.0% or less for both models.
+
+| Distortion | Strength | ResNet18 (`resnet18_final`) | 99% CNN (`final_model`) |
+| --- | --- | --- | --- |
+| blur | 2 | 0.0% | 1.1% |
+| blur | 4 | 0.0% | 3.3% |
+| noise | 25 | 0.0% | 29.2% |
+| noise | 50 | 0.0% | 61.6% |
+| dark | 0.3 | 0.0% | 11.0% |
+| bright | 2 | 0.0% | 1.4% |
+| jpeg | 5 | 19.8% | 12.6% |
+| zoom | 0.4 | 5.5% | 0.9% |
+
+- **ResNet18 is clearly more robust than the 99% CNN it replaced.** From almost the same clean
+  accuracy, it keeps 94% of it against 74% (mean 92.7% vs 73.2%), leads by at least 5 points at 11 of
+  the 21 levels, and is never more than 0.4 points behind (rotation 90).
+- **The 10 Nov noise weakness is fixed, for the noise tested.** Noise 25: 99.0% vs 42.7%; noise 50:
+  97.8% vs 6.0%, with no noisy leaf photo read as "no leaf" (99% CNN: 29.2% and 61.6%). Two results
+  point to the noise augmentation, without proving it: in the 16 Nov experiment, where only the
+  augmentation changed (25% subset, 1,000 test images), adding noise lifted a small CNN from 13% to
+  64% at noise 50; and here the depth-5 CNN, with the same augmentation but no pretraining, keeps
+  93.6%. Only Gaussian noise was tested, and after the resize the test noise (standard deviation about
+  3, 8 and 16) lies inside the training range of 0 to 25 (16 Nov).
+- **Blur, darkness and zoom improve too** (blur 4: 98.1% vs 41.0%; dark 0.3: 98.1% vs 32.7%; zoom 0.6:
+  90.4% vs 64.7%). The augmentation's random blur and crops fit the blur and zoom gains, but this run
+  cannot separate them from the effect of architecture or pretraining.
+- **Still weak: JPEG 5 (38.6%) and zoom 0.4 (47.4%)**, ResNet18's worst levels. They are also the only
+  levels where it reads more leaf photos as "no leaf" than the 99% CNN (19.8% vs 12.6%; 5.5% vs 0.9%),
+  and they remain limitations for the app.
+
+## 26 Nov 2026: test evaluation of the final model, ResNet18 (Maryam, MacBook, Apple GPU)
+
+```bash
+python -m src.evaluate --checkpoint outputs/resnet18_final.pt --run-name maryam-evaluate-resnet18
+```
+
+W&B run: `56gczecc` (project Aritifical-unintelligence-leafproject). ResNet18 is the team's one final,
+deployed model (`resnet18_final.pt`, SHA256 starting `574c37ad9c05`), evaluated on all 8,318 test
+images. Accuracy, top-5 and macro F1 are identical to the earlier evaluation of 22 Nov
+(W&B `xye123d4`).
+
+Training settings (from Amrit, 26 Nov): ResNet18 pretrained on ImageNet, fully fine-tuned, 128x128
+input, `--augment noise`, at most 15 epochs with patience 4 (best epoch 12, validation accuracy
+99.25%), AdamW lr 3e-4 with cosine schedule, batch size 64, no balanced sampler. Training run:
+original run not logged; rerun with identical settings on 29 Nov, W&B `9ka3yk74` (best validation accuracy 99.28%; test accuracy 99.41%, top-5 100%, macro F1 0.992, W&B `9wa999kr`). The depth-5 CNN was rerun the same way (W&B `mgro935j`, stopped after 27 epochs like the original; test accuracy 98.61%, macro F1 0.982, W&B `qdsyut3e`). The reruns only record the training settings; the deployed model is still the original file. The two ResNet18 runs differ by 0.28 points on the test set (49 against 72 mistakes), more than the gap between the deployed ResNet18 and the 99% CNN (0.13 points, 72 against 83), so a difference this small between single runs should not be read as a real difference.
+
+| Model | Status | Test acc | Top-5 | Macro F1 | Source |
+| --- | --- | --- | --- | --- | --- |
+| **ResNet18** | **final, deployed** | **99.13%** | **100%** | **0.989** | this run, W&B `56gczecc` |
+| 99% CNN (27 Oct) | previously deployed | 99.00% | 99.99% | 0.986 | 27 Oct entry, W&B `1hp9lxh9` |
+| Depth-5 CNN | candidate, not chosen | 98.61% | 99.98% | 0.980 | 22 Nov evaluation, W&B `o9w9liaj` |
+
+Accuracy is given to two decimals here because the gaps are small; the 99% CNN's 99.00% is from the
+leak check (9 Nov).
+
+Weakest classes of ResNet18 (all classes have F1 ≥ 0.90):
+
+| Class | Precision | Recall | F1 | Test images |
+| --- | --- | --- | --- | --- |
+| Corn: Cercospora leaf spot / Gray leaf spot | 0.897 | 0.909 | 0.903 | 77 |
+| Tomato: Target spot | 0.980 | 0.915 | 0.946 | 211 |
+| Corn: Northern leaf blight | 0.952 | 0.946 | 0.949 | 147 |
+| Tomato: Early blight | 0.953 | 0.947 | 0.950 | 150 |
+| Tomato: Spider mites / Two-spotted spider mite | 0.913 | 1.000 | 0.955 | 252 |
+
+- **ResNet18 is the best of the three on lab photos, but only just**: 72 mistakes against 83 for the
+  99% CNN out of 8,318, and every test image has its true class in the top 5. Each model was trained
+  once, so a gap this small is not conclusive; the clearer case for ResNet18 is on field photos
+  (18 Nov: 16.9% vs 14.4%, top-5 51.7% vs 40.7%, macro F1 0.181 vs 0.128).
+- **The weak spots are the same as the 99% CNN's, slightly improved**: Corn Cercospora 0.893 to 0.903,
+  Tomato Early blight 0.930 to 0.950 and Corn Northern leaf blight 0.939 to 0.949 (27 Oct entry).
+- **Tomato Target spot and Spider mites account for many of the mistakes.** Target spot alone accounts
+  for 18 of the 72 mistakes (25%; 18 of its 211 images), the most of any class, and 24 images of
+  other classes were read as Spider mites (precision 0.913, recall 1.000). Which classes are confused
+  with which is counted in the Grad-CAM step: `src.evaluate` saves the confusion matrix only as a
+  picture (`outputs/confusion_matrix.png`, W&B `test/confusion_matrix`).
+- **The gains cannot be put down to one cause**: ResNet18 differs from the 99% CNN in architecture,
+  ImageNet pretraining, augmentation (noise vs basic) and epochs.
+
+  ## 22 Nov 2026: test evaluation of the two final candidates (Maryam, MacBook, Apple GPU)
+
+```bash
+python -m src.evaluate --checkpoint outputs/resnet18_final.pt --run-name maryam-eval-resnet18
+python -m src.evaluate --checkpoint outputs/depth5_final.pt --run-name maryam-eval-depth5
+```
+
+Both checkpoints evaluated on all 8,318 test images (batch size 128).
+
+| Model | Test acc | Top-5 | Macro F1 | W&B run |
+| --- | --- | --- | --- | --- |
+| ResNet18 | 99.13% | 100% | 0.989 | `xye123d4` |
+| Depth-5 CNN | 98.61% | 99.98% | 0.980 | `o9w9liaj` |
+
+ResNet18 was chosen as the final, deployed model (see 26 Nov entry).
+
+## 18 Nov 2026: field test of the two final candidates (Sara, MacBook, Apple GPU)
+
+```bash
+python -m src.field_test --checkpoint outputs/final_resnet18/best_model.pt --output-dir outputs/final_resnet18/field --wandb
+python -m src.field_test --checkpoint outputs/final_depth5/best_model.pt --output-dir outputs/final_depth5/field --wandb
+```
+
+Amrit trained two final candidates on all the training data, based on his sweep: a pretrained ResNet18
+(best validation accuracy 99.25% at epoch 12) and the from-scratch CNN with depth 5 (98.62% at epoch 22).
+Both were tested on the same 236 PlantDoc field photos as the 99% model (10 Nov). W&B runs: ResNet18
+`rbccs1x4`, depth-5 CNN `9428o2zs`. Lab test results are in Amrit's entry; this entry covers field photos
+only.
+
+| Field photos (236, 27 classes) | 99% CNN (10 Nov) | Depth-5 CNN | ResNet18 |
+| --- | --- | --- | --- |
+| Accuracy (all 39 classes) | 14.4% | 13.1% | **16.9%** |
+| Accuracy (shared classes only) | 17.8% | 17.8% | **21.6%** |
+| Top-5 accuracy | 40.7% | 44.9% | **51.7%** |
+| Macro F1 | 0.128 | 0.145 | **0.181** |
+| Classes never recognised (recall 0) | 13 of 27 | 10 of 27 | 11 of 27 |
+
+- **ResNet18 is the best model on field photos** of all models that were not fine-tuned on PlantDoc: higher
+  on every measure, most clearly top-5 (+11 points over the 99% model) and macro F1 (0.181 vs 0.128). Its
+  ImageNet pretraining, on everyday photos with varied backgrounds and lighting, seems to transfer better
+  to field photos than features learned from lab photos only. The accuracy gain is 6 photos out of 236,
+  so top-5 and macro F1 are the more convincing evidence.
+- **The depth-5 CNN is about level with the 99% model**: 3 photos fewer correct, but better top-5 and F1,
+  and it recognises at least one photo of more classes (17 vs 14).
+- **Both still fail on field photos overall** (13-17% against 99% on lab photos; chance is 2.6%). Classes
+  never recognised by either new model include Apple cedar rust, Apple healthy, Grape black rot and four
+  Tomato classes (bacterial spot, yellow leaf curl virus, mosaic virus, healthy).
+- Fine-tuning on PlantDoc training photos (12 Nov) took the 99% model to 22.9%, still the best field result.
+
+From the field-photo side, ResNet18 is the better final model.
+
 ## 16 Nov 2026: noise augmentation (Sara, MacBook, Apple GPU)
 
 ```bash
@@ -127,7 +436,7 @@ bootstrap resamples of the photos; the differences are paired (same photos, same
 | final_model | 64.4% | 63.4 to 65.4% | |
 | augment-strong | 61.4% | 60.1 to 62.8% | -3.0 (-3.9 to -2.1) |
 | augment-none | 59.0% | 57.7 to 60.3% | -5.4 (-6.1 to -4.7) |
-| final_model with random weights, 5 initialisations | 37.6 to 55.6% (mean 51.2%) | | -8.7 to -26.8 |
+| final_model with random weights, 5 initialisations | 37.6 to 55.6% (mean 51.3%) | | -8.7 to -26.8 |
 
 The leaf covers 49.1% of these photos on average. The trained-model numbers are reproducible: on a
 300-photo trial run, Media got exactly the same heat on the leaf for all three models on a Windows

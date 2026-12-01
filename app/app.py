@@ -14,7 +14,6 @@ Where models come from (first match wins):
 
 import argparse
 import csv
-import inspect
 import os
 import sys
 import uuid
@@ -24,7 +23,7 @@ from pathlib import Path
 
 import gradio as gr
 import pandas as pd
-from PIL import Image
+from PIL import Image, ImageOps
 
 # Works both from the repo (app/app.py) and from a Space where src/ sits next to app.py.
 HERE = Path(__file__).resolve().parent
@@ -39,9 +38,9 @@ CLASS_EXAMPLES_DIR = HERE / "class_examples"
 FLAG_DIR = HERE / "flagged"
 
 
-def supports_example_labels():
-    """gr.Examples gained `example_labels` in Gradio 4.x; older versions just skip the captions."""
-    return "example_labels" in inspect.signature(gr.Examples.__init__).parameters
+def open_photo(path):
+    """Open an uploaded photo the right way up (phones save the rotation in EXIF)."""
+    return ImageOps.exif_transpose(Image.open(path))
 
 
 def find_checkpoints(cli_paths):
@@ -53,9 +52,23 @@ def find_checkpoints(cli_paths):
         return {p.stem: str(p) for p in local}
     repo = os.environ.get("HF_MODEL_REPO")
     if repo:
-        from huggingface_hub import hf_hub_download, list_repo_files
+        from huggingface_hub import hf_hub_download, list_repo_files, snapshot_download
 
-        files = [f for f in list_repo_files(repo) if f.endswith(".pt")]
+        # check the repo first, so a wrong name or no internet gives one clear message
+        try:
+            files = [f for f in list_repo_files(repo) if f.endswith(".pt")]
+        except Exception as e:  # any error here means the repo cannot be read
+            raise SystemExit(
+                f"Could not read the Hugging Face repo {repo!r}. Check the name, that the repo is public "
+                f"(or HF_TOKEN is set), and the internet connection.\n{type(e).__name__}: {e}"
+            ) from e
+        if not files:
+            raise SystemExit(f"The Hugging Face repo {repo!r} has no .pt model files")
+        # the example images are git-ignored, so they are kept in the model repo as well
+        try:
+            snapshot_download(repo, allow_patterns=["examples/*", "class_examples/*"], local_dir=HERE)
+        except Exception as e:  # noqa: BLE001 - the galleries are optional, so the app still starts without them
+            print(f"Warning: could not download the example images ({e}), so the galleries will be empty")
         return {Path(f).stem: hf_hub_download(repo, f) for f in files}
     raise SystemExit("No model found: pass --checkpoint, add .pt files to models/, or set HF_MODEL_REPO")
 
@@ -76,6 +89,12 @@ def build_app(checkpoints):
     def class_gallery(class_name):
         folder = CLASS_EXAMPLES_DIR / class_name
         return sorted(str(p) for p in folder.glob("*.jpg")) if folder.is_dir() else []
+
+    examples = sorted(str(p) for p in EXAMPLES_DIR.glob("*.jpg"))
+
+    def pick_example(evt: gr.SelectData):
+        """Put the clicked example picture in the photo box."""
+        return open_photo(examples[evt.index])
 
     def classify(image, model_name):
         if image is None:
@@ -120,7 +139,7 @@ def build_app(checkpoints):
         rows = []
         for f in files:
             path = f if isinstance(f, str) else f.name
-            top = get_predictor(model_name).top_k(Image.open(path), k=3)
+            top = get_predictor(model_name).top_k(open_photo(path), k=3)
             row = {"File": Path(path).name}
             for rank, (c, p) in enumerate(top, start=1):
                 row[f"#{rank}"] = pretty_name(c)
@@ -147,13 +166,15 @@ def build_app(checkpoints):
                 with gr.Column():
                     image = gr.Image(type="pil", label="Leaf photo", height=320)
                     button = gr.Button("Classify", variant="primary")
-                    examples = sorted(str(p) for p in EXAMPLES_DIR.glob("*.jpg"))
                     if examples:
-                        # Example files are named after their true class; show it as the caption.
-                        captions = [pretty_name(Path(p).stem) for p in examples]
-                        extra = {"example_labels": captions} if supports_example_labels() else {}
-                        gr.Examples(examples=examples, inputs=image,
-                                    label="Or pick an example (caption = true class)", **extra)
+                        # Example files are named after their true class; show it under each picture.
+                        # A gallery, because gr.Examples shows either the pictures or the captions, not both.
+                        example_gallery = gr.Gallery(
+                            [(p, pretty_name(Path(p).stem)) for p in examples],
+                            label="Or pick an example (caption = true class)",
+                            columns=4, allow_preview=False,
+                        )
+                        example_gallery.select(pick_example, None, image)
                 with gr.Column():
                     note = gr.Markdown()
                     label = gr.Label(num_top_classes=TOP_K, label=f"Top {TOP_K} predictions")
@@ -178,14 +199,14 @@ def build_app(checkpoints):
 
         with gr.Tab("About"):
             gr.Markdown(
-                "**How it works.** A convolutional neural network trained from scratch in PyTorch on "
-                "the PlantVillage dataset (55,447 images, 39 classes, stratified 70/15/15 split). "
-                "Images are resized and normalised exactly as in training.\n\n"
+                "**How it works.** A ResNet18 network in PyTorch, pretrained on ImageNet photos and then fine-tuned "
+                "on the PlantVillage dataset (55,447 images, 39 classes, stratified 70/15/15 split). "
+                "Images are resized to 128x128 and normalised exactly as in training.\n\n"
                 "**Limitations.** Training photos show single leaves on plain backgrounds. Photos taken "
                 "outdoors, with several leaves or other plants, are much less reliable (the final model got "
-                "14.4% right on 236 real field photos from PlantDoc, against 99.0% on lab photos), and plants or "
-                "diseases outside the list are always mapped to one of the known classes. Use the "
-                "low-confidence warning and the example images to judge a prediction, and ask an expert "
+                "16.9% right on 236 real field photos from PlantDoc, against 99.1% test accuracy on lab "
+                "photos), and plants or diseases outside the list are always mapped to one of the known classes. "
+                "Use the low-confidence warning and the example images to judge a prediction, and ask an expert "
                 "before acting on it.\n\n"
                 "**Privacy.** Uploaded images are not stored unless you flag a prediction.\n\n"
                 "**Classes:** " + ", ".join(pretty_name(c) for c in class_names)

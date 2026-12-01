@@ -73,10 +73,12 @@ section 2 and the Responsible AI paragraph.
 
 - Lab conditions: mostly single leaves on plain backgrounds, photographed in a controlled setting.
   Field photos (several leaves, soil, shadows, other plants) look very different. Measured on 236
-  PlantDoc field photos of 27 shared classes, the 99% model reaches only 14.4% accuracy (macro F1
-  0.128, chance 2.6%); see "Field-photo test" below. This is the most important limitation.
+  PlantDoc field photos of 27 shared classes, the final model (ResNet18) reaches only 16.9% accuracy
+  (macro F1 0.181, chance 2.6%) and the 99% CNN 14.4%; see "Field-photo test" below. This is the
+  most important limitation.
 - Closed set: any photo is mapped to one of the 39 classes, even a plant that is not in the dataset
-  (a maple leaf was classified as "Background without leaves" with 97% confidence).
+  (the final ResNet18 classified Media's photo of a maple leaf as "Background without leaves" with
+  99.9% confidence and no low-confidence warning; see results.md, 26 Nov).
 - Imbalance: rare classes have fewer training examples, so their scores are less reliable.
 - Geography and varieties: the Hugging Face card does not say where or how the images were taken.
   The original PlantVillage photos were taken at agricultural research stations in the USA
@@ -92,9 +94,23 @@ section 2 and the Responsible AI paragraph.
   Detection. CoDS-COMAD 2020), CC BY 4.0, cloned into `data/PlantDoc` (not committed).
 - 236 cropped leaf photos taken in real conditions; 27 of its folders map to our classes
   (table in `src/field_test.py`). Used only for testing, never for training.
-- Result: 99.0% on PlantVillage test, 14.4% on PlantDoc (17.8% when predictions are limited to the
-  27 shared classes, top-5 40.7%). Best on large, distinctive lesions (Corn common rust, Squash
-  powdery mildew); 13 classes, including all healthy leaves of Tomato, Cherry, Peach, Soybean and
-  Strawberry, are never recognised.
+- Results (lab = PlantVillage test, 8,318 images; field = PlantDoc test, 236 images):
+
+  | Model | Lab acc | Lab macro F1 | Field acc | Field acc, shared classes | Field top-5 | Field macro F1 | Classes never recognised |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | **ResNet18, final model** | 99.1% | 0.989 | **16.9%** | **21.6%** | **51.7%** | **0.181** | 11 of 27 |
+  | CNN from scratch (99% model) | 99.0% | 0.986 | 14.4% | 17.8% | 40.7% | 0.128 | 13 of 27 |
+  | CNN from scratch, depth 5 | 98.6% | 0.980 | 13.1% | 17.8% | 44.9% | 0.145 | 10 of 27 |
+
+  Lab results: ResNet18 from Amrit's `src.evaluate` run, depth 5 from Sara's (27 Nov). Field results
+  and W&B run IDs: `docs/results.md` (10 and 18 Nov).
+- The final model (ResNet18, pretrained on ImageNet) is the best on field photos on every measure,
+  but its lead in accuracy is 6 photos out of 236. Neither ResNet18 nor the depth-5 CNN recognises
+  Apple cedar rust, Apple healthy, Grape black rot or four Tomato classes (bacterial spot, yellow leaf
+  curl virus, mosaic virus, healthy). The 99% CNN is best on large, distinctive lesions (Corn common
+  rust, Squash powdery mildew) and never recognises the healthy leaves of Tomato, Cherry, Peach,
+  Soybean and Strawberry.
+- Fine-tuning the 99% CNN on 1,972 PlantDoc training photos raised field accuracy to 22.9% but cut
+  lab accuracy to 85.7% (`docs/results.md`, 12 Nov), so it is reported but not deployed.
 - Intended use therefore: a demonstration on PlantVillage-style photos (single leaf, plain
   background), not a diagnosis tool for farmers. The app should say so next to the upload box.

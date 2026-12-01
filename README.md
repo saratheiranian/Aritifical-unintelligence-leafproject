@@ -1,8 +1,8 @@
 # Plant disease classifier
 
 KCL 5CCSAGAP small group project: classify plant diseases from leaf photos (39 classes,
-[PlantVillage](https://huggingface.co/datasets/DScomp380/plant_village)) with a CNN built from
-scratch in PyTorch, tracked in ClearML, served with Gradio on Render.
+[PlantVillage](https://huggingface.co/datasets/DScomp380/plant_village)) with PyTorch: CNNs built from
+scratch and a pretrained ResNet18, which is the final model; tracked in W&B, served with Gradio on Render.
 
 ## Team
 
@@ -12,7 +12,7 @@ Team number: 7
 | --- | --- | --- |
 | 1. Data lead | Sara | Data loading, split, EDA, data quality checks, balanced sampler, data card |
 | 2. Model lead | Precious | CNN architectures, training loop, ResNet18 baseline |
-| 3. Experiments lead | Amrit | ClearML tracking, hyperparameter sweep and search, results table |
+| 3. Experiments lead | Amrit | W&B tracking, hyperparameter sweep and search, results table |
 | 4. Evaluation lead | Maryam and Media | Test metrics, robustness tests, Grad-CAM, Responsible AI |
 | 5. App and deployment lead | Maryam and Media | Gradio app, deployment (Render, Colab), demo video |
 | 6. Project manager and quality lead | Nischal | Planning, Issues, minutes, CI and tests, report assembly, submission |
@@ -23,7 +23,7 @@ Partners review each other's pull requests: 1 and 2, 3 and 4, 5 and 6.
 
 - Repository: https://github.com/saratheiranian/Aritifical-unintelligence-leafproject
 - Deployed app (Render): https://plant-disease-classifier-7w10.onrender.com
-- Final model (ClearML task ID): `1bee769f0c32413e8b0ad57fdcc7d626` (output model `best_model.pt`, 99.0% test accuracy). Results log: [docs/results.md](docs/results.md)
+- Final model: ResNet18 (`resnet18_final.pt`, the same file as `resnet18.pt` on the Hugging Face Hub), 99.13% test accuracy, 100% top-5, macro F1 0.989 (W&B run `56gczecc`). Previously deployed: the 99% CNN (ClearML task `1bee769f0c32413e8b0ad57fdcc7d626`, 99.0% test accuracy). Results log: [docs/results.md](docs/results.md)
 
 ## Status and results
 
@@ -31,18 +31,20 @@ Partners review each other's pull requests: 1 and 2, 3 and 4, 5 and 6.
 | --- | --- |
 | Data split, EDA and quality checks | Done: 38,812 train / 8,317 val / 8,318 test, stratified, seed 42; ClearML Dataset `7d1a35d50f2d4fab994f3761743d0c57`; see [docs/data_card.md](docs/data_card.md) |
 | Balanced sampler | Done: no accuracy gain on the 25% subset (88.9% vs 89.4% baseline) |
-| CNN from scratch, full data | Done: **99.0% test accuracy**, 99.99% top-5, macro F1 0.986 (20 epochs, 64 min on a MacBook GPU) |
-| Robustness tests | Done: on 7 distortions the 99% model keeps 73.2% on average; noise is the main weakness; strong augmentation keeps the largest share of its clean accuracy (77%, against 74% for the 99% model and 59% without augmentation) (see [docs/results.md](docs/results.md)) |
-| Grad-CAM | Done: on all 8,318 test images, 71% of the 83 mistakes are between diseases of the same plant; the 99% model puts 64% of its heatmap on the leaf, more than the same model with random weights (51% on average); it only partly passes the sanity check, so the heatmaps are a rough guide (see [docs/results.md](docs/results.md)) |
-| Gradio app (local) | Done |
-| Hyperparameter sweep | To do (waiting for the KCL ClearML GPU queue) |
-| ResNet18 baseline | To do |
-| Deployment | Done: Render (permanent link) and a Colab notebook for demo day |
+| CNN from scratch, full data | Done (previously deployed): 99.0% test accuracy, 99.99% top-5, macro F1 0.986 (20 epochs, 64 min on a MacBook GPU) |
+| Robustness tests | Done: on 7 distortions the final ResNet18 keeps 92.7% on average (94% of its clean accuracy), against 73.2% (74%) for the previously deployed 99% CNN; noise, the 99% model's main weakness, no longer causes a large drop (noise 50: 97.8% vs 6.0%); still weak on heavy JPEG compression (quality 5: 38.6%) and strong zoom (0.4: 47.4%) (see [docs/results.md](docs/results.md)) |
+| Grad-CAM | Done: the final ResNet18 reads only 1 diseased leaf as healthy (99% CNN: 8), but 31% of its 72 mistakes are at least 90% confident (99% CNN: 11% of 83), so the low-confidence warning catches only 4 of its 72 mistakes; its heatmaps pass the sanity check less well than the 99% CNN's, so they are only a rough guide (see [docs/results.md](docs/results.md)) |
+| Field test (PlantDoc) | Done: on 236 real field photos the final ResNet18 gets 16.9% (top-5 51.7%, macro F1 0.181), against 14.4% for the 99% CNN and 13.1% for the depth-5 CNN; fine-tuning on field photos reached 22.9% but lab accuracy fell to 85.7% (see [docs/results.md](docs/results.md)) |
+| Gradio app | Done: top-5 chart and table, low-confidence warning, captioned examples, training images of the predicted class, batch tab with phone-photo rotation, flagging, About tab |
+| Hyperparameter sweep | Done |
+| ResNet18 (final, deployed model) | Done: **99.13% test accuracy**, 100% top-5, macro F1 0.989 (W&B run `56gczecc`; see [docs/results.md](docs/results.md)) |
+| Deployment | Done: Render (permanent link) and a Colab notebook for demo day, both running the final ResNet18 |
 | Report, demo video, AI use statement | To do (deadline 3 Dec 2026, 4pm) |
 
-Weakest classes: Corn Cercospora leaf spot (F1 0.89) and Tomato Early blight (F1 0.93).
+Weakest classes of the final model (ResNet18): Corn Cercospora leaf spot (F1 0.903) and Tomato Target spot (F1 0.946).
 Known limitation: photos of plants outside the 39 classes still get a confident answer
-(a maple leaf came out as "Background without leaves" at 97%). Full details, run IDs and
+(a maple leaf photo came out as "Background without leaves" at 99.9% with the final ResNet18, with
+no low-confidence warning). Full details, run IDs and
 per-epoch numbers are in [docs/results.md](docs/results.md).
 
 ## Project layout
@@ -50,7 +52,7 @@ per-epoch numbers are in [docs/results.md](docs/results.md).
 | Path | Contents |
 | --- | --- |
 | `src/data.py`, `src/transforms.py` | Loading PlantVillage, the 70/15/15 split, data loaders, resizing and augmentation |
-| `src/models.py` | `PlantCNN` (from scratch) and the ResNet18 baseline |
+| `src/models.py` | `PlantCNN` and `ResidualCNN` (from scratch) and the pretrained ResNet18 |
 | `src/train.py`, `src/evaluate.py` | Training with early stopping, test-set evaluation |
 | `src/robustness.py` | Accuracy on distorted test images (blur, noise, lighting, rotation, JPEG, zoom) |
 | `src/distortions.py` | The 7 image distortions used by the robustness test |
@@ -70,29 +72,26 @@ Python 3.10 or 3.11.
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-clearml-init                       # paste credentials from the KCL ClearML server (Settings > Workspace)
+wandb login                        # paste your API key from your W&B account
 ```
 
 Activate the environment again in every new terminal (`source .venv/bin/activate`); a
-"No module named torch" error usually means it is not active. While the KCL ClearML server
-is down, credentials from a free [app.clear.ml](https://app.clear.ml) account work the same way.
-Training picks the best device automatically: an NVIDIA GPU on the ClearML worker, the Apple
-GPU (MPS) on a Mac, otherwise the CPU.
+"No module named torch" error usually means it is not active.
+Training picks the best device automatically: an NVIDIA GPU on the ClearML worker, the Apple GPU (MPS) on a Mac, otherwise the CPU.
 
-Never commit `clearml.conf`, the dataset or model files (they are in `.gitignore`).
+Never commit API keys, the dataset or model files (the dataset and model files are in `.gitignore`). `wandb login` keeps your W&B API key outside the repo.
 
 ## Usage
 
 All commands run from the repo root. Training, evaluation, robustness and Grad-CAM log to the
 team's Weights & Biases project (`src/config.py`); add `--no-wandb` to run them without tracking.
-`eda` and `data_quality` log to W&B too (add `--no-wandb` to skip it). Only `register_dataset`
-still uses ClearML, because the report cites the ClearML Dataset ID it created.
+`eda` and `data_quality` log to W&B too (add `--no-wandb` to skip it). Only `register_dataset` still uses ClearML, because the report cites the ClearML Dataset ID it created.
 
 ### 1. Data
 
 ```bash
 python -m src.split_data                   # class counts per split, stratification check
-python -m src.eda                          # plots to outputs/eda/ and ClearML
+python -m src.eda                          # plots to outputs/eda/ and W&B
 python -m src.register_dataset             # version the split (row indices) as a ClearML Dataset
 python -m src.data_quality                 # image sizes, brightness, duplicates and split leakage
 python -m src.augment_preview              # figure of the none/basic/strong augmentation levels
@@ -118,9 +117,7 @@ Architectures (`--arch`): `cnn` is a plain CNN (conv, batch norm, ReLU, max pool
 the pretrained ImageNet ResNet18 with a new final layer. `--depth`, `--base-channels`,
 `--dropout` and `--no-batchnorm` apply to both from-scratch models.
 
-Remote runs: the ClearML agent clones the repository at your last pushed commit, so commit and
-push first. The queue name is on the Workers & Queues page of the KCL ClearML server. The GPU
-slice has 8 GB, which is plenty for batch size 64 at 128x128 or 32 at 256x256.
+Remote runs: the ClearML agent clones the repository at your last pushed commit, so commit and push first. The queue name is on the Workers & Queues page of the ClearML server. The GPU slice has 8 GB, which is plenty for batch size 64 at 128x128 or 32 at 256x256.
 
 ### 3. Experiments
 
@@ -166,12 +163,16 @@ python -m src.make_app_assets                                    # example galle
 python app/app.py --checkpoint outputs/best_model.pt             # local app at http://127.0.0.1:7860
 hf auth login                                           # token with write access
 python -m src.publish_model --repo-id <hf-user>/plant-disease-cnn --checkpoint outputs/best_model.pt
+python -m src.publish_model --repo-id <hf-user>/plant-disease-cnn --checkpoint outputs/resnet18.pt --with-examples   # also uploads the gallery images
 ```
 
 The app is deployed on Render (https://plant-disease-classifier-7w10.onrender.com) and can be started
-in Colab for demo day with `notebooks/colab_demo.ipynb`; both download the model from the Hugging Face
+in Colab for demo day with `notebooks/colab_demo.ipynb`; both download the final ResNet18 model from the Hugging Face
 Hub. Settings and test results are in [docs/deployment.md](docs/deployment.md). (`src/deploy_space.py`
 deploys to a Hugging Face Space instead, which now needs a paid plan for Gradio.)
+
+The gallery images (`app/examples/`, `app/class_examples/`) are not in Git, so `--with-examples` uploads them
+to the same Hugging Face repo, and the app downloads them at start-up.
 
 App features: top-5 predictions as bars and a table, an example gallery captioned with each
 image's true class, a model selector (when several checkpoints are given), a low-confidence
@@ -185,7 +186,7 @@ batch upload, and an About tab on limitations.
 pytest --cov=src
 ```
 
-Coverage target: 80% (omits: make_app_assets.py, publish_model.py, sweep.py, compare_runs.py, register_dataset.py, eda.py, split_data.py).
+Coverage target: 80% (omits: make_app_assets.py, publish_model.py, sweep.py, compare_runs.py, register_dataset.py, split_data.py).
 
 GitHub Actions runs the same tests on every push and pull request; keep them green before merging.
 
