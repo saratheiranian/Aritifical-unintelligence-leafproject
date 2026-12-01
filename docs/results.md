@@ -263,6 +263,22 @@ Weakest classes of ResNet18 (all classes have F1 ≥ 0.90):
 - **The gains cannot be put down to one cause**: ResNet18 differs from the 99% CNN in architecture,
   ImageNet pretraining, augmentation (noise vs basic) and epochs.
 
+  ## 22 Nov 2026: test evaluation of the two final candidates (Maryam, MacBook, Apple GPU)
+
+```bash
+python -m src.evaluate --checkpoint outputs/resnet18_final.pt --run-name maryam-eval-resnet18
+python -m src.evaluate --checkpoint outputs/depth5_final.pt --run-name maryam-eval-depth5
+```
+
+Both checkpoints evaluated on all 8,318 test images (batch size 128).
+
+| Model | Test acc | Top-5 | Macro F1 | W&B run |
+| --- | --- | --- | --- | --- |
+| ResNet18 | 99.13% | 100% | 0.989 | `xye123d4` |
+| Depth-5 CNN | 98.61% | 99.98% | 0.980 | `o9w9liaj` |
+
+ResNet18 was chosen as the final, deployed model (see 26 Nov entry).
+
 ## 18 Nov 2026: field test of the two final candidates (Sara, MacBook, Apple GPU)
 
 ```bash
