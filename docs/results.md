@@ -436,7 +436,7 @@ bootstrap resamples of the photos; the differences are paired (same photos, same
 | final_model | 64.4% | 63.4 to 65.4% | |
 | augment-strong | 61.4% | 60.1 to 62.8% | -3.0 (-3.9 to -2.1) |
 | augment-none | 59.0% | 57.7 to 60.3% | -5.4 (-6.1 to -4.7) |
-| final_model with random weights, 5 initialisations | 37.6 to 55.6% (mean 51.2%) | | -8.7 to -26.8 |
+| final_model with random weights, 5 initialisations | 37.6 to 55.6% (mean 51.3%) | | -8.7 to -26.8 |
 
 The leaf covers 49.1% of these photos on average. The trained-model numbers are reproducible: on a
 300-photo trial run, Media got exactly the same heat on the leaf for all three models on a Windows
