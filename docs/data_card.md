@@ -77,7 +77,8 @@ section 2 and the Responsible AI paragraph.
   (macro F1 0.181, chance 2.6%) and the 99% CNN 14.4%; see "Field-photo test" below. This is the
   most important limitation.
 - Closed set: any photo is mapped to one of the 39 classes, even a plant that is not in the dataset
-  (a maple leaf was classified as "Background without leaves" with 97% confidence).
+  (the final ResNet18 classified Media's photo of a maple leaf as "Background without leaves" with
+  99.9% confidence and no low-confidence warning; see results.md, 26 Nov).
 - Imbalance: rare classes have fewer training examples, so their scores are less reliable.
 - Geography and varieties: the Hugging Face card does not say where or how the images were taken.
   The original PlantVillage photos were taken at agricultural research stations in the USA
