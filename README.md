@@ -35,7 +35,7 @@ Partners review each other's pull requests: 1 and 2, 3 and 4, 5 and 6.
 | Robustness tests | Done: on 7 distortions the final ResNet18 keeps 92.7% on average (94% of its clean accuracy), against 73.2% (74%) for the previously deployed 99% CNN; noise, the 99% model's main weakness, no longer causes a large drop (noise 50: 97.8% vs 6.0%); still weak on heavy JPEG compression (quality 5: 38.6%) and strong zoom (0.4: 47.4%) (see [docs/results.md](docs/results.md)) |
 | Grad-CAM | Done: the final ResNet18 reads only 1 diseased leaf as healthy (99% CNN: 8), but 31% of its 72 mistakes are at least 90% confident (99% CNN: 11% of 83), so the low-confidence warning catches only 4 of them; its heatmaps pass the sanity check less well than the 99% CNN's, so they are only a rough guide (see [docs/results.md](docs/results.md)) |
 | Gradio app (local) | Done |
-| Hyperparameter sweep | To do (waiting for the ClearML GPU queue) |
+| Hyperparameter sweep | Done |
 | ResNet18 (final, deployed model) | Done: **99.13% test accuracy**, 100% top-5, macro F1 0.989 (W&B run `56gczecc`; see [docs/results.md](docs/results.md)) |
 | Deployment | Done: Render (permanent link) and a Colab notebook for demo day, both running the final ResNet18 |
 | Report, demo video, AI use statement | To do (deadline 3 Dec 2026, 4pm) |
